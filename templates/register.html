@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ subpath }}/static/style.css">
+    <title>Noche de casino</title>
+
+</head>
+<body>
+
+    <!-- AVISOS -->
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}
+    <div class="avisos">
+        {% for categoria, texto in mensajes %}
+        <div class="aviso {{ categoria }}" role="status">{{ texto }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <section class="registro">
+        <h2>Bienvenido a la noche inolvidable</h2>
+        <form action="{{ subpath }}/register" method="post">
+            <label for="nombre">¿Cómo te llamas?</label>
+            <input type="text" id="nombre" name="nombre"
+                   maxlength="20" required autofocus autocomplete="off"
+                   placeholder="Tu nombre" value="{{ nombre or '' }}">
+
+            <label for="password">Contraseña:</label>
+            <input type="password" id="password" name="password"
+                   maxlength="20" required autocomplete="new-password"
+                   placeholder="Tu contraseña">
+
+            {% if error %}
+            <p class="error">{{ error }}</p>
+            {% endif %}
+
+            <div class="acciones">
+                <button type="submit">Empezar a jugar</button>
+                <a class="boton" href="{{ subpath }}/inicionSesiada">¿Ya tienes cuenta?</a>
+            </div>
+
+            <div class="acciones" style="margin-top: 12px;">
+                <input type="hidden" name="nombre" value="">
+                <a class="boton" href="{{ subpath }}/leaderboard">Clasificación</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="reglas">
+        <h2>Cómo se juega al 21</h2>
+        <ul>
+            <li><strong>Objetivo:</strong> superar al crupier en puntos sin pasarte de 21.</li>
+            <li><strong>Valor de las cartas:</strong> del 2 al 10 valen su número; J, Q y K valen 10; el As vale 11 o 1, lo que más te convenga.</li>
+            <li><strong>Inicio:</strong> dos cartas. Una del crupier queda boca abajo.</li>
+            <li><strong>Pedir carta:</strong> recibes otra carta. Si pasas de 21, pierdes al instante.</li>
+            <li><strong>Plantarse:</strong> te quedas con tu mano y coge cartas el crupier.</li>
+            <li><strong>Resultado:</strong> gana quien se acerque más a 21. Si el crupier se pasa, ganas tú. Si hay empate, nadie gana.</li>
+        </ul>
+    </section>
+
+</body>
+</html>

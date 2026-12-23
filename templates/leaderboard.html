@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ subpath }}/static/style.css">
+    <title>Noche de casino</title>
+</head>
+<body>
+
+    <!-- AVISOS -->
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}
+    <div class="avisos">
+        {% for categoria, texto in mensajes %}
+        <div class="aviso {{ categoria }}" role="status">{{ texto }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <section class="leaderboard">
+        <h2>Clasificación</h2>
+
+        {% if jugadores %}
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th class="nombre">Jugador</th>
+                        <th>Victorias</th>
+                        <th>Derrotas</th>
+                        <th>Partidas</th>
+                        <th>Winrate</th>
+                        <th>Puntos</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {# cada jugador es una tupla: (nombre, victorias, derrotas, totales, winrate) #}
+                    {# posicion: índice (empezando en 0) del jugador a resaltar; -1 = nadie #}
+                    {% set pos = posicion|default(-1)|int(-1) %}
+                    {% for nombre, victorias, derrotas, total, winrate, puntos in jugadores %}
+                    <tr class="{{ 'top top-' ~ loop.index if loop.index <= 3 }} {{ 'yo' if loop.index0 == pos }}">
+                        <td><span class="puesto">{{ loop.index }}</span></td>
+                        <td class="nombre">{{ nombre }}{% if loop.index0 == pos %} <span class="tu">Tú</span>{% endif %}</td>
+                        <td class="victorias">{{ victorias }}</td>
+                        <td class="derrotas">{{ derrotas }}</td>
+                        <td>{{ total }}</td>
+                        <td>{{ winrate }}%</td>
+                        <td> {{ puntos}} </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="vacio">Por ahora no hay nadie...</p>
+        {% endif %}
+
+        <div class="acciones">
+            <a class="boton secundario" href="{{ subpath }}/leaderboard">Refrescar</a>
+            <a class="boton" href="{{ subpath }}">Volver al juego</a>
+        </div>
+
+        <!-- EXPORTAR PUNTUACIÓN (desactivado si no estás registrado o no has jugado) -->
+        <div class="acciones" style="margin-top: 12px;">
+            <form action="{{ subpath }}/export" method="post">
+                <button type="submit" class="exportar" {{ 'disabled' if not registrado }}
+                        title="{{ 'Necesitas estar registrado y jugar una partida para exportar' if not registrado else 'Exportar puntuación' }}">
+                    Exportar puntuación
+                </button>
+            </form>
+        </div>
+        {% if not registrado %}
+        <p style="margin: 8px 0 0; font-size: 14px; opacity: .85;">Necesitas estar registrado y jugar una partida para exportar tu puntuación.</p>
+        {% endif %}
+    </section>
+
+</body>
+</html>

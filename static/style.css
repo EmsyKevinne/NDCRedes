@@ -1,0 +1,678 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at center, #1b7a43, #0b3d20);
+    font-family: Arial, sans-serif;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 24px;
+}
+
+h2 {
+    margin: 0 0 8px;
+    font-weight: normal;
+}
+
+.mano {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.carta {
+    width: 97px;
+    height: 150px;
+    background: #fff;
+    color: #111;
+    border-radius: 8px;
+    border: 1px solid #bbb;
+    box-shadow: 2px 3px 6px rgba(0,0,0,.4);
+    position: relative;
+    font-weight: bold;
+}
+
+    .carta.roja {
+        color: #c0392b;
+    }
+
+    .carta .esquina {
+        position: absolute;
+        top: 6px;
+        left: 8px;
+        line-height: 1;
+        font-size: 18px;
+    }
+
+        .carta .esquina.abajo {
+            top: auto;
+            left: auto;
+            bottom: 6px;
+            right: 8px;
+            transform: rotate(180deg);
+        }
+
+    .carta .centro {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 42px;
+    }
+    /* carta boca abajo (la del crupier) */
+    .carta.oculta {
+        background: repeating-linear-gradient(45deg, #1d3c8f, #1d3c8f 6px, #2a52c9 6px, #2a52c9 12px);
+        border: 3px solid #fff;
+    }
+
+/* ---------- UI ---------- */
+.puntos {
+    font-size: 18px;
+    margin-top: 8px;
+    text-align: center;
+}
+
+.mensaje {
+    font-size: 28px;
+    font-weight: bold;
+    background: rgba(0,0,0,.35);
+    padding: 10px 24px;
+    border-radius: 8px;
+}
+
+.botones {
+    display: flex;
+    gap: 12px;
+}
+
+button {
+    padding: 12px 24px;
+    font-size: 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #f1c40f;
+    color: #222;
+    font-weight: bold;
+}
+
+    button:disabled {
+        opacity: .4;
+        cursor: not-allowed;
+    }
+
+    button.secundario {
+        background: #ecf0f1;
+    }
+
+.estadisticas {
+    position: fixed;
+    top: 16px;
+    right: 20px;
+    background: rgba(0, 0, 0, .35);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+    .estadisticas .derrotas {
+        color: #ff5252;
+    }
+    /* rojo */
+    .estadisticas .victorias {
+        color: #4cd964;
+    }
+    /* verde */
+    .estadisticas .total {
+        color: #fff;
+    }
+
+
+.exportar-form {
+    position: fixed;
+    top: 64px;
+    right: 20px;
+}
+
+.exportar {
+    padding: 8px 16px;
+    font-size: 15px;
+}
+
+/* ---------- MENÚ DE CUENTA ---------- */
+.cuenta {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 10;
+}
+
+    .cuenta > details {
+        position: relative;
+    }
+
+
+    .cuenta summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 4px 0;
+        color: #fff;
+        font-size: 18px;
+        text-decoration: underline;
+    }
+
+        .cuenta summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .cuenta summary:hover {
+            color: #f1c40f;
+        }
+
+/* Panel que se despliega hacia arriba sin mover el texto */
+.cuenta-menu {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    margin-bottom: 8px;
+    min-width: 210px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(0, 0, 0, .35);
+    padding: 12px;
+    border-radius: 8px;
+}
+
+    .cuenta-menu .accion {
+        display: block;
+        padding: 10px 18px;
+        font: inherit;
+        font-size: 15px;
+        font-weight: bold;
+        text-align: center;
+        text-decoration: none;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .cuenta-menu .cerrar {
+        background: #ecf0f1;
+        color: #222;
+    }
+
+    .cuenta-menu .borrar {
+        background: #c0392b;
+        color: #fff;
+    }
+
+    .cuenta-menu .confirmar {
+        background: #ff5252;
+        color: #fff;
+        border: 2px solid #fff;
+    }
+
+    /* el <summary> de "Borrar cuenta" se ve como un botón, no como texto subrayado */
+    .cuenta-menu summary.accion {
+        padding: 10px 18px;
+        font-size: 15px;
+        color: #fff;
+        text-decoration: none;
+    }
+
+        .cuenta-menu summary.accion:hover {
+            color: #fff;
+        }
+
+.cuenta-confirmar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+    .cuenta-confirmar p {
+        margin: 0;
+        font-size: 14px;
+        max-width: 200px;
+    }
+
+/* para que el menú no tape los botones del juego en pantallas pequeñas */
+body {
+    padding-bottom: 90px;
+}
+
+/* ---------- Animación de reparto ---------- */
+/* "backwards": durante el retardo la carta ya está en el estado inicial */
+.carta.repartir {
+    animation: repartir .45s ease-out backwards;
+}
+
+.carta.girar {
+    animation: girar .5s ease-out backwards;
+}
+
+@keyframes repartir {
+    from {
+        opacity: 0;
+        transform: translateY(-70px) rotate(-10deg) scale(.85);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes girar {
+    from {
+        transform: perspective(600px) rotateY(90deg);
+    }
+
+    to {
+        transform: perspective(600px) rotateY(0);
+    }
+}
+
+/* Puntos y mensaje final aparecen cuando termina el reparto */
+.tras-cartas {
+    animation: aparecer .4s ease backwards;
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* Los botones quedan tapados por una capa invisible hasta que termina el reparto */
+.botones.bloqueado {
+    position: relative;
+}
+
+    .botones.bloqueado::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        animation: quitar 0s linear forwards;
+        animation-delay: var(--espera, 0s);
+    }
+
+@keyframes quitar {
+    to {
+        visibility: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .carta.repartir, .carta.girar, .tras-cartas {
+        animation: none;
+    }
+
+    .botones.bloqueado::after {
+        display: none;
+    }
+}
+
+/*######################################## REGISTER.HTML #######################################################*/
+.registro, .reglas {
+    width: 100%;
+    max-width: 480px;
+    background: rgba(0, 0, 0, .35);
+    border-radius: 8px;
+    padding: 20px 24px;
+}
+
+.registro {
+    text-align: center;
+}
+
+    .registro label {
+        display: block;
+        font-size: 18px;
+        margin-bottom: 10px;
+    }
+
+    .registro input[type="text"], 
+    .registro input[type="password"] {
+        width: 100%;
+        padding: 12px 14px;
+        font-size: 18px;
+        font-family: inherit;
+        border: 3px solid transparent;
+        border-radius: 6px;
+        background: #fff;
+        color: #111;
+        margin-bottom: 16px;
+    }
+
+        .registro input[type="text"]:focus,
+        .registro input[type="password"]:focus {
+            outline: none;
+            border-color: #f1c40f;
+        }
+
+.reglas h2 {
+    margin-bottom: 12px;
+}
+
+.reglas ul {
+    margin: 0;
+    padding-left: 20px;
+    line-height: 1.6;
+}
+
+.reglas li + li {
+    margin-top: 6px;
+}
+
+.reglas .nota {
+    margin: 14px 0 0;
+    font-size: 15px;
+    opacity: .85;
+}
+
+.registro .error {
+    color: #ff5252;
+    font-weight: bold;
+    margin: 0 0 16px;
+}
+.registro .acciones {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.registro a.boton {
+    display: inline-block;
+    padding: 12px 24px;
+    font-size: 16px;
+    font-weight: bold;
+    font-family: inherit;
+    text-decoration: none;
+    border-radius: 6px;
+    background: #ecf0f1;
+    color: #222;
+}
+
+/*######################################## INICIONSESIADA.HTML #######################################################*/
+
+.login {
+    width: 100%;
+    max-width: 480px;
+    background: rgba(0, 0, 0, .35);
+    border-radius: 8px;
+    padding: 20px 24px;
+    text-align: center;
+}
+
+    .login label {
+        display: block;
+        font-size: 18px;
+        margin-bottom: 10px;
+    }
+
+    .login input[type="text"],
+    .login input[type="password"] {
+        width: 100%;
+        padding: 12px 14px;
+        font-size: 18px;
+        font-family: inherit;
+        border: 3px solid transparent;
+        border-radius: 6px;
+        background: #fff;
+        color: #111;
+        margin-bottom: 16px;
+    }
+
+    .login input:focus {
+        outline: none;
+        border-color: #f1c40f;
+    }
+
+    .login .error {
+        color: #ff5252;
+        font-weight: bold;
+        margin: 0 0 16px;
+    }
+
+    .login .acciones {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    /* El enlace "Crear cuenta" se ve igual que un botón secundario */
+    .login a.boton {
+        display: inline-block;
+        padding: 12px 24px;
+        font-size: 16px;
+        font-weight: bold;
+        font-family: inherit;
+        text-decoration: none;
+        border-radius: 6px;
+        background: #ecf0f1;
+        color: #222;
+    }
+
+/*######################################## leaderboard.HTML #######################################################*/
+
+.leaderboard {
+    width: 100%;
+    max-width: 720px;
+    background: rgba(0, 0, 0, .35);
+    border-radius: 8px;
+    padding: 20px 24px;
+    text-align: center;
+}
+
+.leaderboard h2 {
+    margin-bottom: 16px;
+}
+
+.tabla-scroll {
+    overflow-x: auto;
+}
+
+.leaderboard table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 18px;
+}
+
+.leaderboard th,
+.leaderboard td {
+    padding: 10px 12px;
+    text-align: center;
+}
+
+.leaderboard th {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    opacity: .8;
+    border-bottom: 2px solid rgba(255, 255, 255, .3);
+}
+
+.leaderboard td.nombre {
+    text-align: left;
+}
+
+.leaderboard th.nombre {
+    text-align: left;
+}
+
+.leaderboard tbody tr + tr td {
+    border-top: 1px solid rgba(255, 255, 255, .12);
+}
+
+.leaderboard .victorias {
+    color: #4cd964;
+    font-weight: bold;
+}
+
+.leaderboard .derrotas {
+    color: #ff5252;
+    font-weight: bold;
+}
+
+/* Los 3 primeros puestos */
+.leaderboard tr.top {
+    font-weight: bold;
+}
+
+    .leaderboard tr.top .puesto {
+        display: inline-block;
+        width: 30px;
+        height: 30px;
+        line-height: 30px;
+        border-radius: 50%;
+        color: #222;
+    }
+
+.leaderboard tr.top-1 {
+    background: rgba(241, 196, 15, .22);
+}
+
+    .leaderboard tr.top-1 .puesto {
+        background: #f1c40f;
+    }
+
+.leaderboard tr.top-2 {
+    background: rgba(236, 240, 241, .16);
+}
+
+    .leaderboard tr.top-2 .puesto {
+        background: #ecf0f1;
+    }
+
+.leaderboard tr.top-3 {
+    background: rgba(205, 127, 50, .22);
+}
+
+    .leaderboard tr.top-3 .puesto {
+        background: #cd7f32;
+    }
+.leaderboard tr.yo td:first-child {
+    box-shadow: inset 4px 0 0 #fff;
+}
+
+.leaderboard tr.yo:not(.top) {
+    background: rgba(255, 255, 255, .18);
+}
+
+.leaderboard tr.yo {
+    font-weight: bold;
+}
+
+.leaderboard .tu {
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 12px;
+    border-radius: 10px;
+    background: #fff;
+    color: #222;
+}
+.leaderboard .vacio {
+    font-size: 20px;
+    margin: 8px 0;
+}
+
+.leaderboard .acciones {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+/* Los enlaces se ven igual que los botones del juego */
+.leaderboard a.boton {
+    display: inline-block;
+    padding: 12px 24px;
+    font-size: 16px;
+    font-weight: bold;
+    font-family: inherit;
+    text-decoration: none;
+    border-radius: 6px;
+    background: #f1c40f;
+    color: #222;
+}
+
+    .leaderboard a.boton.secundario {
+        background: #ecf0f1;
+    }
+
+
+.clasificacion-form {
+    position: fixed;
+    top: 108px;
+    right: 20px;
+}
+
+    .clasificacion-form button {
+        padding: 8px 16px;
+        font-size: 15px;
+    }
+
+/*######################################## ERRORES #######################################################*/
+.avisos {
+    position: fixed;
+    bottom: 16px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 20;
+    pointer-events: none;
+}
+
+.aviso {
+    max-width: 260px;
+    padding: 10px 16px;
+    font-size: 15px;
+    font-weight: bold;
+    background: rgba(0, 0, 0, .75);
+    border-left: 4px solid #fff;
+    border-radius: 8px;
+    box-shadow: 2px 3px 6px rgba(0, 0, 0, .4);
+    animation: aviso-in .3s ease-out, aviso-out .4s ease-in 4s forwards;
+}
+
+    .aviso.ok {
+        border-left-color: #4cd964;
+        color: #4cd964;
+    }
+
+    .aviso.error {
+        border-left-color: #ff5252;
+        color: #ff5252;
+    }
+
+@keyframes aviso-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes aviso-out {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}

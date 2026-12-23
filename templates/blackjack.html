@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ subpath }}/static/style.css">
+    <title>Noche de casino</title>
+
+</head>
+<body>
+
+    <!-- AVISOS -->
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}
+    <div class="avisos">
+        {% for categoria, texto in mensajes %}
+        <div class="aviso {{ categoria }}" role="status">{{ texto }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- ESTADÍSTICAS -->
+    {% set partes = estadisticas.split('/') %}
+    <div class="estadisticas">
+        <span class="derrotas" title="Derrotas">{{ partes[0]|trim }}</span> /
+        <span class="victorias" title="Victorias">{{ partes[1]|trim }}</span> /
+        <span class="total" title="Total de partidas">{{ partes[2]|trim }}</span>
+    </div>
+
+    <!-- EXPORTAR PUNTUACIÓN -->
+    {% set sin_partidas = (partes[2]|trim)|int == 0 %}
+    <form class="exportar-form" action="{{ subpath }}/export" method="post">
+        <button type="submit" class="exportar" {{ 'disabled' if sin_partidas }}
+                title="{{ 'Juega al menos una partida para poder exportar' if sin_partidas else 'Exportar puntuación' }}">Exportar puntuación a la clasificación</button>
+    </form>
+
+    <!-- CLASIFICACIÓN -->
+    <form class="clasificacion-form" action="{{ subpath }}/leaderboard" method="get">
+        <input type="hidden" name="nombre" value="{{ nombre }}">
+        <button type="submit">Clasificación</button>
+    </form>
+
+    {# ---------- Calcula qué cartas son nuevas y con qué retardo (en segundos) ----------
+       Flask pasa: antes_jugador, antes_crupier, antes_terminada
+       (lo que ya se había mostrado en la página anterior). #}
+    {% set pausa = 0.8 %}
+    {% set retardo_j = {} %}
+    {% set retardo_c = {} %}
+    {% set ns = namespace(k=0) %}
+    {% for i in range([jugador|length, crupier|length]|max) %}
+        {% if i < jugador|length and i >= antes_jugador %}
+            {% set _ = retardo_j.update({i: (ns.k * pausa)|round(2)}) %}
+            {% set ns.k = ns.k + 1 %}
+        {% endif %}
+        {% if i < crupier|length and (i >= antes_crupier or (i == 1 and terminada and not antes_terminada)) %}
+            {% set _ = retardo_c.update({i: (ns.k * pausa)|round(2)}) %}
+            {% set ns.k = ns.k + 1 %}
+        {% endif %}
+    {% endfor %}
+    {% set espera = (ns.k * pausa)|round(2) %}
+
+    {# ---------- Macro que dibuja UNA carta ---------- #}
+    {% macro carta(c, oculta=false, retardo=none, giro=false) %}
+    {% set nombres = {1: 'A', 10: 'J', 11: 'Q', 12: 'K'} %}
+    {% set anim = ('girar' if giro else 'repartir') if retardo is not none else '' %}
+    {% set estilo = 'animation-delay: ' ~ retardo ~ 's' if retardo is not none else '' %}
+    {% if oculta %}
+    <div class="carta oculta {{ anim }}" style="{{ estilo }}"></div>
+    {% else %}
+    {% set v = nombres.get(c[0], c[0]) %}
+    <div class="carta {{ 'roja' if c[1] in ['♥', '♦'] else '' }} {{ anim }}" style="{{ estilo }}">
+        <div class="esquina">{{ v }}<br>{{ c[1] }}</div>
+        <div class="centro">{{ c[1] }}</div>
+        <div class="esquina abajo">{{ v }}<br>{{ c[1] }}</div>
+    </div>
+    {% endif %}
+    {% endmacro %}
+
+    <!-- CRUPIER -->
+    <section>
+        <h2>Crupier</h2>
+        <div class="mano">
+            {% for c in crupier %}
+            {# si la partida sigue, la 2ª carta del crupier va oculta #}
+            {# 'giro': la carta que estaba oculta y ahora se destapa #}
+            {{ carta(c,
+                     oculta=(not terminada and loop.index == 2),
+                     retardo=retardo_c.get(loop.index0),
+                     giro=(loop.index0 == 1 and terminada and not antes_terminada and loop.index0 < antes_crupier)) }}
+            {% endfor %}
+        </div>
+        <div class="puntos {{ 'tras-cartas' if ns.k }}" {% if ns.k %}style="animation-delay: {{ espera }}s"{% endif %}>
+            Puntos: {{ puntos_crupier if terminada else '?' }}
+        </div>
+    </section>
+
+    <!-- MENSAJE FINAL -->
+    {% if terminada %}
+    <div class="mensaje {{ 'tras-cartas' if ns.k }}" {% if ns.k %}style="animation-delay: {{ espera }}s"{% endif %}>{{ mensaje }}</div>
+    {% endif %}
+
+    <!-- JUGADOR -->
+    <section>
+        <h2>Tú</h2>
+        <div class="mano">
+            {% for c in jugador %}
+            {{ carta(c, retardo=retardo_j.get(loop.index0)) }}
+            {% endfor %}
+        </div>
+        <div class="puntos {{ 'tras-cartas' if ns.k }}" {% if ns.k %}style="animation-delay: {{ espera }}s"{% endif %}>Puntos: {{ puntos_jugador }}</div>
+    </section>
+
+    <!-- BOTONES  -->
+    <div class="botones {{ 'bloqueado' if ns.k }}" {% if ns.k %}style="--espera: {{ espera }}s"{% endif %}>
+        <form action="{{ subpath }}/game/draw" method="post">
+            <button type="submit" {{ 'disabled' if terminada }}>Pedir carta</button>
+        </form>
+        <form action="{{ subpath }}/game/stand" method="post">
+            <button type="submit" {{ 'disabled' if terminada }}>Plantarse</button>
+        </form>
+        <form action="{{ subpath }}/game/new" method="post">
+            <button type="submit" class="secundario">Nueva partida</button>
+        </form>
+    </div>
+
+    <!-- CUENTA  -->
+    <div class="cuenta">
+        <details>
+            <summary>Eres {{ nombre }}</summary>
+
+            <div class="cuenta-menu">
+                <a class="accion cerrar" href="{{ subpath }}/register">Cerrar sesión</a>
+
+                <details>
+                    <summary class="accion borrar">Borrar cuenta</summary>
+                    <form class="cuenta-confirmar" action="{{ subpath }}/delete" method="post">
+                        <p>¿Seguro? Esta acción no se puede deshacer.</p>
+                        <button type="submit" class="accion confirmar">Sí, borrar definitivamente</button>
+                    </form>
+                </details>
+            </div>
+        </details>
+    </div>
+
+</body>
+</html>
